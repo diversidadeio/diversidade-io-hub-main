@@ -6,7 +6,7 @@ import { FormularioInscricao, type DadosInscricao } from "@/components/maiores-m
 import { FormularioNegocio } from "@/components/maiores-melhores/FormularioNegocio";
 import { ListaNegocios } from "@/components/maiores-melhores/ListaNegocios";
 import { MinhaInscricao } from "@/components/maiores-melhores/MinhaInscricao";
-import { ROTA_VOTACAO_MM } from "@/lib/maioresMelhoresVotacao";
+import { ROTA_ACOMPANHAR_MM, ROTA_VOTACAO_MM } from "@/lib/maioresMelhoresVotacao";
 import { mm } from "@/components/maiores-melhores/estilo";
 import {
   LegendaObrigatorios,
@@ -226,6 +226,9 @@ function InscricoesMaioresMelhores() {
             </a>
             <Link className={botaoPremiacao} href={ROTA_VOTACAO_MM}>
               Votação: Mais admirados <ArrowRight aria-hidden="true" className="h-4 w-4" />
+            </Link>
+            <Link className={botaoPremiacao} href={ROTA_ACOMPANHAR_MM}>
+              Acompanhar votação em tempo real <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
             </Link>
           </div>
         </div>}
