@@ -50,7 +50,7 @@ interface Props {
 export function FichaEmpresa({ empresa, aoFechar, ...resto }: Props) {
   return (
     <Sheet open={!!empresa} onOpenChange={(aberto) => !aberto && aoFechar()}>
-      <SheetContent side="right" className="w-full sm:max-w-3xl p-0 gap-0 overflow-y-auto">
+      <SheetContent side="right" className="block w-full overflow-y-auto p-0 sm:max-w-3xl">
         {empresa && <Conteudo key={empresa.id} empresa={empresa} {...resto} />}
       </SheetContent>
     </Sheet>
@@ -80,12 +80,12 @@ function Conteudo({ empresa: e, empresas, negocios, participante: p, revisar, ve
     <>
       <SheetHeader className="p-5 pr-12 border-b border-gray-100 gap-3">
         <div className="min-w-0">
-          <SheetTitle className="text-xl font-bold text-gray-900 break-words">{e.razao_social}</SheetTitle>
+          <SheetTitle className="break-words text-xl font-bold leading-snug text-gray-900">{e.razao_social}</SheetTitle>
           <SheetDescription className="text-sm text-gray-500">
             {formatarCnpj(e.cnpj)} · {CATEGORIAS[e.categoria]} · {e.porte} · {e.municipio}/{e.uf}
           </SheetDescription>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:grid-cols-3">
           <Numero titulo="Negócios" valor={String(daEmpresa.length)} detalhe={`${numeros.aguardando} aguardando comprador`} />
           <Numero titulo="Validados" valor={String(validados.length)} detalhe={`${numeros.pendentes} em análise · ${numeros.indeferidos} indeferidos`} />
           <Numero titulo="Valor validado" valor={formatarMoeda(numeros.valor)} detalhe={`${numeros.parceiros} ${numeros.parceiros === 1 ? "parceiro distinto" : "parceiros distintos"}`} />
