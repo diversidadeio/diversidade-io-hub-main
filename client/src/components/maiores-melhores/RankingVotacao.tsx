@@ -4,10 +4,11 @@ import { mm } from "./estilo";
 
 const percentual = new Intl.NumberFormat("pt-BR", { style: "percent", maximumFractionDigits: 2 });
 
-export function RankingVotacao({ linhas, aoVotar, selecionados }: {
+export function RankingVotacao({ linhas, aoVotar, selecionados, legendaPercentual = "dos votos recebidos" }: {
   linhas: (RankingVotoPublico | RankingVoto)[];
   aoVotar?: (linha: RankingVotoPublico) => void;
   selecionados?: readonly string[];
+  legendaPercentual?: string;
 }) {
   if (!linhas.length) return <p className={mm.dica}>Nenhum concorrente publicado nesta categoria.</p>;
   return (
@@ -46,7 +47,7 @@ export function RankingVotacao({ linhas, aoVotar, selecionados }: {
               </div>
               <div className="text-sm">
                 {"votos" in linha && <div>{linha.votos.toLocaleString("pt-BR")} {linha.votos === 1 ? "voto" : "votos"}</div>}
-                <div>{percentual.format(linha.percentual / 100)} dos votos recebidos</div>
+                <div>{percentual.format(linha.percentual / 100)} {legendaPercentual}</div>
                 {marcada && <div className="font-semibold text-[#5c2686]">Selecionada</div>}
               </div>
             </div>

@@ -228,7 +228,10 @@ export interface Ranking {
  * Somente negócios validados entram na apuração. Cada CNPJ parceiro conta uma
  * vez por empresa. Empates compartilham a posição.
  */
-export function calcularRankings(empresas: MmEmpresa[], negocios: MmNegocio[]): Ranking[] {
+export function calcularRankings(
+  empresas: Pick<MmEmpresa, "id" | "categoria" | "razao_social">[],
+  negocios: Pick<MmNegocio, "empresa_id" | "status" | "cnpj_parceiro" | "valor_centavos">[],
+): Ranking[] {
   const totais = new Map<string, { parceiros: Set<string>; valor: number }>();
   for (const n of negocios) {
     if (n.status !== "validado") continue;
@@ -258,6 +261,23 @@ export function calcularRankings(empresas: MmEmpresa[], negocios: MmNegocio[]): 
     }
   }
   return rankings;
+}
+
+export function calcularRankingDesempenho(
+  empresas: Parameters<typeof calcularRankings>[0],
+  negocios: Parameters<typeof calcularRankings>[1],
+) {
+  return calcularRankings(empresas, negocios).filter(({ metrica }) => metrica === "valor").map(({ categoria, linhas }) => {
+    const total = linhas.reduce((soma, linha) => soma + linha.pontuacao, 0);
+    return {
+      categoria,
+      linhas: linhas.map(({ empresaId, razaoSocial, posicao, pontuacao }) => ({
+        id: empresaId, nome: razaoSocial, categoria_id: categoria,
+        posicao, percentual: total ? 100 * pontuacao / total : 0,
+        descricao: "", cidade: "", uf: "", logo: null, foto: null, site: null, instagram: null,
+      })),
+    };
+  });
 }
 
 /**

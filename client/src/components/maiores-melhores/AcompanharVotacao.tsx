@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { TITULO_VOTACAO_MM, estadosVotacao } from "@/lib/maioresMelhoresVotacao";
+import { CATEGORIAS } from "@/lib/maioresMelhores";
 import { RankingVotacao } from "./RankingVotacao";
 import { INTERVALO_VOTACAO_MS, useVotacaoMm } from "./useVotacaoMm";
 import { mm } from "./estilo";
@@ -11,8 +12,9 @@ const horaBrasilia = new Intl.DateTimeFormat("pt-BR", {
 });
 
 export default function AcompanharVotacao({ evento }: { evento: string }) {
-  const { dados, falhaLeitura, carregando, atualizadoEm, atualizar } = useVotacaoMm(evento);
+  const { dados, falhaLeitura, carregando, atualizadoEm, atualizar } = useVotacaoMm(evento, true);
   const [categoriaId, setCategoriaId] = useState("");
+  const desempenho = categoriaId === "desempenho";
   const categoria = dados?.categorias.find((item) => item.id === categoriaId) ?? dados?.categorias[0];
   const linhas = dados?.ranking.filter((linha) => linha.categoria_id === categoria?.id) ?? [];
 
@@ -28,14 +30,16 @@ export default function AcompanharVotacao({ evento }: { evento: string }) {
       </div>
       {dados && categoria && <fieldset className="m-0 grid min-w-0 gap-2 border-0 p-0">
         <legend className="mb-2 text-sm font-semibold">Categoria</legend>
-        <div className="grid gap-2 lg:grid-cols-3">
+        <div className="grid gap-2 lg:grid-cols-4">
           {dados.categorias.map((item) => (
-            <button key={item.id} type="button" aria-pressed={item.id === categoria.id}
-              className={item.id === categoria.id ? mm.botao : mm.botaoSecundario}
+            <button key={item.id} type="button" aria-pressed={!desempenho && item.id === categoria.id}
+              className={!desempenho && item.id === categoria.id ? mm.botao : mm.botaoSecundario}
               onClick={() => setCategoriaId(item.id)}>
               {item.nome}
             </button>
           ))}
+          <button type="button" aria-pressed={desempenho} className={desempenho ? mm.botao : mm.botaoSecundario}
+            onClick={() => setCategoriaId("desempenho")}>Votação por desempenho</button>
         </div>
       </fieldset>}
       <p className={mm.dica}>
@@ -45,15 +49,25 @@ export default function AcompanharVotacao({ evento }: { evento: string }) {
       {falhaLeitura && <p role="status" className={mm.falha}>
         Não foi possível atualizar os votos. A próxima tentativa é automática.
       </p>}
-      {categoria && <h3 className="font-bold">{dados?.estado === "publicada" ? "Classificação definitiva" : "Ranking por categoria"}</h3>}
+      {!desempenho && categoria && <h3 className="font-bold">{dados?.estado === "publicada" ? "Classificação definitiva" : "Ranking por categoria"}</h3>}
       <div className="flex items-center justify-between gap-3">
-        {categoria && <p className={mm.dica}>{linhas.length} {linhas.length === 1 ? "empresa" : "empresas"}</p>}
+        {desempenho && <h3 className="font-bold">Ranking por desempenho</h3>}
+        {!desempenho && categoria && <p className={mm.dica}>{linhas.length} {linhas.length === 1 ? "empresa" : "empresas"}</p>}
         <button type="button" className={mm.botaoSecundario + " ml-auto shrink-0"} disabled={carregando} onClick={() => void atualizar()}>
           <RefreshCw aria-hidden="true" className={"size-4 " + (carregando ? "motion-safe:animate-spin" : "")} />
           {carregando ? "Atualizando…" : "Recarregar"}
         </button>
       </div>
-      {categoria ? <RankingVotacao linhas={linhas} /> : !falhaLeitura && <p role="status" className={mm.dica}>
+      {desempenho ? <>
+        <p className={mm.dica}>Percentual do valor dos negócios validados em cada categoria.</p>
+        {(dados?.desempenho ?? []).map((grupo) => (
+          <section key={grupo.categoria} className="grid gap-3">
+            <h4 className="font-bold">{CATEGORIAS[grupo.categoria]}</h4>
+            {grupo.linhas.length ? <RankingVotacao linhas={grupo.linhas} legendaPercentual="do valor validado" />
+              : <p className={mm.dica}>Nenhum negócio validado nesta categoria.</p>}
+          </section>
+        ))}
+      </> : categoria ? <RankingVotacao linhas={linhas} /> : !falhaLeitura && <p role="status" className={mm.dica}>
         {dados === undefined ? "Carregando votação…" : "Nenhuma categoria disponível."}
       </p>}
     </section>

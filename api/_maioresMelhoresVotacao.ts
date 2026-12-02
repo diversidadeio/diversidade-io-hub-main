@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { calcularRankingDesempenho, type MmEmpresa, type MmNegocio } from "../client/src/lib/maioresMelhores.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -14,6 +15,31 @@ interface Resposta {
   setHeader(nome: string, valor: string): unknown;
   status(codigo: number): Resposta;
   json(dados: unknown): unknown;
+}
+
+async function carregarDesempenho(banco: SupabaseClient, evento: string) {
+  const empresas: Pick<MmEmpresa, "id" | "categoria" | "razao_social">[] = [];
+  const negocios: Pick<MmNegocio, "empresa_id" | "status" | "cnpj_parceiro" | "valor_centavos">[] = [];
+  let maisEmpresas: boolean = true;
+  let maisNegocios: boolean = true;
+  for (let offset = 0; maisEmpresas || maisNegocios; offset += 500) {
+    const [cadastros, validados]: [
+      { data: typeof empresas | null; error: unknown } | null,
+      { data: typeof negocios | null; error: unknown } | null,
+    ] = await Promise.all([
+      maisEmpresas ? banco.from("mm_empresas").select("id,categoria,razao_social").eq("evento_id", evento)
+        .order("id").range(offset, offset + 499) : null,
+      maisNegocios ? banco.from("mm_negocios").select("empresa_id,status,cnpj_parceiro,valor_centavos")
+        .eq("evento_id", evento).eq("status", "validado").order("id").range(offset, offset + 499) : null,
+    ]);
+    if (cadastros?.error) throw cadastros.error;
+    if (validados?.error) throw validados.error;
+    empresas.push(...(cadastros?.data ?? []));
+    negocios.push(...(validados?.data ?? []));
+    maisEmpresas = cadastros?.data?.length === 500;
+    maisNegocios = validados?.data?.length === 500;
+  }
+  return calcularRankingDesempenho(empresas, negocios);
 }
 
 export async function tratarVotacaoMm(req: Requisicao, res: Resposta) {
@@ -74,6 +100,7 @@ export async function tratarVotacaoMm(req: Requisicao, res: Resposta) {
         aberta: votacao.estado === "ativa" && agora >= Date.parse(votacao.inicio) && agora < Date.parse(votacao.fim),
         categorias: publicas.map(({ id, nome }) => ({ id, nome })),
         ranking,
+        ...(req.query?.desempenho === "1" && { desempenho: await carregarDesempenho(banco, evento) }),
       });
     }
 

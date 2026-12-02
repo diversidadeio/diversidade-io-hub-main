@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CategoriaVoto, ConfiguracaoVoto, RankingVotoPublico } from "@/lib/maioresMelhoresVotacao";
 
+import type { Categoria } from "@/lib/maioresMelhores";
+
 export const API_VOTACAO_MM = "/api/maiores-melhores-votacao";
 export const INTERVALO_VOTACAO_MS = 20000;
 
@@ -8,9 +10,10 @@ export interface Votacao extends ConfiguracaoVoto {
   aberta: boolean;
   categorias: Pick<CategoriaVoto, "id" | "nome">[];
   ranking: RankingVotoPublico[];
+  desempenho?: { categoria: Categoria; linhas: RankingVotoPublico[] }[];
 }
 
-export function useVotacaoMm(evento: string) {
+export function useVotacaoMm(evento: string, incluirDesempenho = false) {
   const [dados, setDados] = useState<Votacao | null>();
   const [falhaLeitura, setFalhaLeitura] = useState(false);
   const [carregando, setCarregando] = useState(false);
@@ -23,7 +26,7 @@ export function useVotacaoMm(evento: string) {
     requisicao.current = controller;
     setCarregando(true);
     try {
-      const resposta = await fetch(API_VOTACAO_MM + "?evento=" + encodeURIComponent(evento), { signal: controller.signal });
+      const resposta = await fetch(API_VOTACAO_MM + "?evento=" + encodeURIComponent(evento) + (incluirDesempenho ? "&desempenho=1" : ""), { signal: controller.signal });
       if (!resposta.ok) throw new Error("Falha ao carregar a votação.");
       const atual = await resposta.json() as Votacao | null;
       if (!controller.signal.aborted) {
@@ -36,7 +39,7 @@ export function useVotacaoMm(evento: string) {
     } finally {
       if (!controller.signal.aborted) setCarregando(false);
     }
-  }, [evento]);
+  }, [evento, incluirDesempenho]);
 
   useEffect(() => {
     void atualizar();
