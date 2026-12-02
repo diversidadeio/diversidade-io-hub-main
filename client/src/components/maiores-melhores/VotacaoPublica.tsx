@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
-import { dataVoto, filtrarRanking, ROTA_ACOMPANHAR_MM, ROTA_VOTACAO_MM, TITULO_VOTACAO_MM, type CategoriaVoto, type RankingVoto } from "@/lib/maioresMelhoresVotacao";
+import { dataVoto, filtrarRanking, ROTA_ACOMPANHAR_MM, ROTA_VOTACAO_MM, TITULO_VOTACAO_MM, type CategoriaVoto, type RankingVotoPublico } from "@/lib/maioresMelhoresVotacao";
 import { Link } from "wouter";
 import { Info } from "lucide-react";
 import { API_VOTACAO_MM, useVotacaoMm, type Votacao } from "./useVotacaoMm";
@@ -7,7 +7,7 @@ import { mm } from "./estilo";
 import { RankingVotacao } from "./RankingVotacao";
 
 const CATEGORIA_INCLUSIVAS = "Empresas ou Iniciativas Inclusivas Mais Admiradas";
-type EscolhaVoto = Pick<RankingVoto, "id" | "nome" | "categoria_id"> & { indicada?: boolean };
+type EscolhaVoto = Pick<RankingVotoPublico, "id" | "nome" | "categoria_id"> & { indicada?: boolean };
 
 export default function VotacaoPublica({ evento }: { evento: string }) {
   const { dados, falhaLeitura, atualizar } = useVotacaoMm(evento);
@@ -151,7 +151,7 @@ function AreaVotacao({ evento, visivel, categoria, aberta, confirmado, linhas, s
   categoria: Pick<CategoriaVoto, "id" | "nome">;
   aberta: boolean;
   confirmado: boolean;
-  linhas: RankingVoto[];
+  linhas: RankingVotoPublico[];
   selecionadas: EscolhaVoto[];
   aoEscolher(id: string): void;
   aoIndicar?(nome: string): void;
@@ -196,12 +196,11 @@ function AreaVotacao({ evento, visivel, categoria, aberta, confirmado, linhas, s
   const paginaAtual = Math.min(pagina, paginas - 1);
   const inicioPagina = paginaAtual * limite;
   const visiveis = filtradas.slice(inicioPagina, inicioPagina + limite);
-  const indicacoesLocais: RankingVoto[] = selecionadas.filter((linha) => linha.indicada).map((linha) => ({
+  const indicacoesLocais: RankingVotoPublico[] = selecionadas.filter((linha) => linha.indicada).map((linha) => ({
     ...linha, descricao: "Sua indicação será publicada ao confirmar os votos.",
     cidade: "", uf: "", logo: null, foto: null, site: null, instagram: null,
-    votos: 0, posicao: 0, percentual: 0,
+    posicao: 0, percentual: 0,
   }));
-  const total = linhas.reduce((soma, linha) => soma + linha.votos, 0);
   const selecionados = selecionadas.map((linha) => linha.id);
   const areaId = "votacao-" + categoria.id;
   const tituloId = areaId + "-titulo";
@@ -265,7 +264,7 @@ function AreaVotacao({ evento, visivel, categoria, aberta, confirmado, linhas, s
     }));
   }
 
-  function escolher(linha: RankingVoto) {
+  function escolher(linha: RankingVotoPublico) {
     const adicionando = !selecionados.includes(linha.id);
     const atingiu = adicionando && selecionados.length >= 3;
     setAtingiuLimite(atingiu);
@@ -287,7 +286,7 @@ function AreaVotacao({ evento, visivel, categoria, aberta, confirmado, linhas, s
       {aberta && <p role="status" className={atingiuLimite ? mm.info : mm.dica}>
         {atingiuLimite ? "Limite de 3 empresas. Remova uma seleção para escolher outra." : selecionados.length + " de 3 empresas selecionadas"}
       </p>}
-      <p className={mm.dica}>{total.toLocaleString("pt-BR")} {total === 1 ? "voto" : "votos"} · {linhas.length} {linhas.length === 1 ? "empreendimento" : "empreendimentos"}</p>
+      <p className={mm.dica}>{linhas.length} {linhas.length === 1 ? "empreendimento" : "empreendimentos"}</p>
       <div className="flex flex-wrap items-end gap-3">
         <div className={mm.rotulo + " relative flex-1 min-w-52"}>
           <div className="flex items-center gap-1">

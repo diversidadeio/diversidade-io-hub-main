@@ -1,12 +1,12 @@
 import { Check } from "lucide-react";
-import { ordenarRanking, urlPublica, type RankingVoto } from "@/lib/maioresMelhoresVotacao";
+import { ordenarRanking, urlPublica, type RankingVoto, type RankingVotoPublico } from "@/lib/maioresMelhoresVotacao";
 import { mm } from "./estilo";
 
 const percentual = new Intl.NumberFormat("pt-BR", { style: "percent", maximumFractionDigits: 2 });
 
 export function RankingVotacao({ linhas, aoVotar, selecionados }: {
-  linhas: RankingVoto[];
-  aoVotar?: (linha: RankingVoto) => void;
+  linhas: (RankingVotoPublico | RankingVoto)[];
+  aoVotar?: (linha: RankingVotoPublico) => void;
   selecionados?: readonly string[];
 }) {
   if (!linhas.length) return <p className={mm.dica}>Nenhum concorrente publicado nesta categoria.</p>;
@@ -32,7 +32,7 @@ export function RankingVotacao({ linhas, aoVotar, selecionados }: {
                 (marcada ? "border-[#5c2686] bg-[#5c2686] text-white" : "border-[#916cb1] bg-white")}>
                 {marcada && <Check className="size-4" strokeWidth={3} />}
               </span>}
-              {linha.votos > 0 && <span className="font-bold text-[#5c2686]">{linha.posicao}º</span>}
+              {("votos" in linha ? linha.votos > 0 : linha.posicao > 0) && <span className="font-bold text-[#5c2686]">{linha.posicao}º</span>}
               {imagem && <img src={imagem} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-12 rounded-lg object-contain" />}
               <div className="flex-1 min-w-40">
                 <p className="font-bold">{linha.nome}</p>
@@ -45,7 +45,7 @@ export function RankingVotacao({ linhas, aoVotar, selecionados }: {
                 </div>}
               </div>
               <div className="text-sm">
-                <div>{linha.votos.toLocaleString("pt-BR")} {linha.votos === 1 ? "voto" : "votos"}</div>
+                {"votos" in linha && <div>{linha.votos.toLocaleString("pt-BR")} {linha.votos === 1 ? "voto" : "votos"}</div>}
                 <div>{percentual.format(linha.percentual / 100)} dos votos recebidos</div>
                 {marcada && <div className="font-semibold text-[#5c2686]">Selecionada</div>}
               </div>

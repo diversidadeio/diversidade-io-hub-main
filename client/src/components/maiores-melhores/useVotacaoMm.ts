@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { CategoriaVoto, ConfiguracaoVoto, RankingVoto } from "@/lib/maioresMelhoresVotacao";
+import type { CategoriaVoto, ConfiguracaoVoto, RankingVotoPublico } from "@/lib/maioresMelhoresVotacao";
 
 export const API_VOTACAO_MM = "/api/maiores-melhores-votacao";
 export const INTERVALO_VOTACAO_MS = 20000;
@@ -7,7 +7,7 @@ export const INTERVALO_VOTACAO_MS = 20000;
 export interface Votacao extends ConfiguracaoVoto {
   aberta: boolean;
   categorias: Pick<CategoriaVoto, "id" | "nome">[];
-  ranking: RankingVoto[];
+  ranking: RankingVotoPublico[];
 }
 
 export function useVotacaoMm(evento: string) {

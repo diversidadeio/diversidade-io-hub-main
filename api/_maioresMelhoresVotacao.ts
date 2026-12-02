@@ -63,7 +63,7 @@ export async function tratarVotacaoMm(req: Requisicao, res: Resposta) {
           .in("categoria_id", publicas.map((categoria) => categoria.id))
           .order("id").range(offset, offset + 499);
         if (pagina.error) throw pagina.error;
-        ranking.push(...pagina.data);
+        ranking.push(...pagina.data.map(({ votos, ...linha }) => ({ ...linha, posicao: votos > 0 ? linha.posicao : 0 })));
         if (pagina.data.length < 500) break;
       }
       const agora = Date.now();

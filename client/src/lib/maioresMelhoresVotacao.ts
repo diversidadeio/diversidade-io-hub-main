@@ -34,6 +34,8 @@ export interface RankingVoto extends Pick<ConcorrenteVoto,
   razao_social?: string | null;
 }
 
+export type RankingVotoPublico = Omit<RankingVoto, "votos">;
+
 export interface ConfiguracaoVoto {
   inicio: string;
   fim: string;
@@ -75,11 +77,11 @@ export function urlPublica(valor: string | null) {
 
 const colacao = new Intl.Collator("pt-BR", { sensitivity: "base" });
 
-export function ordenarRanking(linhas: RankingVoto[]) {
-  return [...linhas].sort((a, b) => b.votos - a.votos || colacao.compare(a.nome, b.nome) || a.id.localeCompare(b.id));
+export function ordenarRanking<T extends RankingVotoPublico>(linhas: T[]) {
+  return [...linhas].sort((a, b) => (a.posicao || Infinity) - (b.posicao || Infinity) || colacao.compare(a.nome, b.nome) || a.id.localeCompare(b.id));
 }
 
-export function filtrarRanking(linhas: RankingVoto[], busca: string, porSocio: readonly string[] = []) {
+export function filtrarRanking<T extends RankingVotoPublico>(linhas: T[], busca: string, porSocio: readonly string[] = []) {
   const normalizar = (texto: string) => texto.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
   const termo = normalizar(busca.trim());
   const identificadores = new Set(porSocio);
