@@ -84,6 +84,7 @@ export default function VotacaoPublica({ evento }: { evento: string }) {
             {dados.categorias.map((categoria) => categoria.nome).join(", ")}.
           </p>
           <p>Escolha até 3 empresas em cada categoria ou clique em <strong>Pular categoria</strong>.</p>
+          <p>Cada e-mail pode registrar até <strong>10 votos por empresa</strong>, somando todas as categorias.</p>
           <p>Na última etapa, revise suas escolhas, informe seu e-mail e confirme todos os votos de uma vez.</p>
         </div>}
         {dados.aberta && etapas > 0 && <div className="sticky top-0 z-30 grid justify-items-center gap-3 rounded-xl border border-[#e6dfec] bg-[#fbf8fc] px-4 py-3">

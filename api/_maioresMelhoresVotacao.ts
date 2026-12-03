@@ -123,6 +123,9 @@ export async function tratarVotacaoMm(req: Requisicao, res: Resposta) {
       p_email: email.trim().toLowerCase(),
       p_comprovante: randomBytes(32).toString("hex"),
     });
+    if (resultado.error?.code === "MM010") {
+      return res.status(409).json({ erro: "Este e-mail já atingiu 10 votos para pelo menos uma das empresas selecionadas. Remova essa empresa da seleção e tente novamente." });
+    }
     if (resultado.error) throw resultado.error;
     if (!resultado.data) return res.status(409).json({ erro: "Confira as empresas selecionadas e se a votação continua aberta." });
     return res.status(201).json({ sucesso: true, concorrentes: resultado.data });
