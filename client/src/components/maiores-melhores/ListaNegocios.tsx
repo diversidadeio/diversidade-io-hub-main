@@ -85,7 +85,7 @@ export function ListaNegocios({ negocios, empresas, aoRenovar, aoRevisar, aoAbri
 
             {aoRevisar && (
               <div className={mm.acoes}>
-                {n.status !== "validado" && n.resposta_comprador === "confirmado" && (
+                {n.status !== "validado" && (
                   <button type="button" className={mm.botaoSecundario} onClick={() => aoRevisar(n, "validado", "")}>
                     Validar negócio
                   </button>

@@ -363,7 +363,7 @@ export default function MaioresMelhoresAdm() {
             <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
               <Indicador titulo="Empresas inscritas" valor={String(empresas.length)} detalhe={`${metricas.afro} afro · ${metricas.inclusiva} inclusivas`} />
               <Indicador titulo="Participantes" valor={String(participantes.length)} detalhe="Pessoas que acessaram o formulário" />
-              <Indicador titulo="Negócios em análise" valor={String(metricas.pendentes)} detalhe={metricas.prontos === 1 ? "1 pronto para validar" : `${metricas.prontos} prontos para validar`} />
+              <Indicador titulo="Negócios em análise" valor={String(metricas.pendentes)} detalhe={metricas.prontos === 1 ? "1 confirmado pelo comprador" : `${metricas.prontos} confirmados pelo comprador`} />
               <Indicador
                 titulo="Aprovados pelo comprador"
                 valor={String(metricas.aprovados)}
@@ -623,7 +623,7 @@ function AbaNegocios({
         <FiltroDatas inicio={inicio} fim={fim} setInicio={setInicio} setFim={setFim} />
       </div>
       <p className="text-sm text-gray-600">
-        {filtrados.length} de {negocios.length} negócios. A validação só é liberada depois que o comprador confirma a nota.
+        {filtrados.length} de {negocios.length} negócios. A administração pode validar a nota antes da confirmação do comprador.
       </p>
       <ListaNegocios
         negocios={filtrados}
