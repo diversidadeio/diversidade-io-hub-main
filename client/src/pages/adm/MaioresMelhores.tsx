@@ -520,7 +520,7 @@ function AbaRankings({ empresas, negocios }: { empresas: MmEmpresa[]; negocios: 
       </div>
       {inicio && fim && inicio > fim && <p className="text-sm text-red-600" role="alert">A data final deve ser igual ou posterior à inicial.</p>}
       <p className="text-sm text-gray-600">
-        Somente negócios validados entram na apuração. Cada CNPJ parceiro conta uma vez por empresa. Empates compartilham a posição.
+        Quantidade de negócios conta todas as notas cadastradas. Os rankings de parceiros e valor consideram apenas negócios validados. Empates compartilham a posição.
       </p>
       <RankingsMm rankings={rankings} />
       <section className="space-y-3 pt-4">

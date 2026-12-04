@@ -11,6 +11,7 @@ export interface Votacao extends ConfiguracaoVoto {
   categorias: Pick<CategoriaVoto, "id" | "nome">[];
   ranking: RankingVotoPublico[];
   desempenho?: { categoria: Categoria; linhas: RankingVotoPublico[] }[];
+  quantidade?: Votacao["desempenho"];
 }
 
 export function useVotacaoMm(evento: string, incluirDesempenho = false) {

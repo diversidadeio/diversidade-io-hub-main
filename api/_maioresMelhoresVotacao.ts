@@ -23,21 +23,21 @@ async function carregarDesempenho(banco: SupabaseClient, evento: string) {
   let maisEmpresas: boolean = true;
   let maisNegocios: boolean = true;
   for (let offset = 0; maisEmpresas || maisNegocios; offset += 500) {
-    const [cadastros, validados]: [
+    const [cadastros, lancamentos]: [
       { data: typeof empresas | null; error: unknown } | null,
       { data: typeof negocios | null; error: unknown } | null,
     ] = await Promise.all([
       maisEmpresas ? banco.from("mm_empresas").select("id,categoria,razao_social").eq("evento_id", evento)
         .order("id").range(offset, offset + 499) : null,
       maisNegocios ? banco.from("mm_negocios").select("empresa_id,status,cnpj_parceiro,valor_centavos")
-        .eq("evento_id", evento).eq("status", "validado").order("id").range(offset, offset + 499) : null,
+        .eq("evento_id", evento).order("id").range(offset, offset + 499) : null,
     ]);
     if (cadastros?.error) throw cadastros.error;
-    if (validados?.error) throw validados.error;
+    if (lancamentos?.error) throw lancamentos.error;
     empresas.push(...(cadastros?.data ?? []));
-    negocios.push(...(validados?.data ?? []));
+    negocios.push(...(lancamentos?.data ?? []));
     maisEmpresas = cadastros?.data?.length === 500;
-    maisNegocios = validados?.data?.length === 500;
+    maisNegocios = lancamentos?.data?.length === 500;
   }
   return calcularRankingDesempenho(empresas, negocios);
 }
@@ -100,7 +100,7 @@ export async function tratarVotacaoMm(req: Requisicao, res: Resposta) {
         aberta: votacao.estado === "ativa" && agora >= Date.parse(votacao.inicio) && agora < Date.parse(votacao.fim),
         categorias: publicas.map(({ id, nome }) => ({ id, nome })),
         ranking,
-        ...(req.query?.desempenho === "1" && { desempenho: await carregarDesempenho(banco, evento) }),
+        ...(req.query?.desempenho === "1" && await carregarDesempenho(banco, evento)),
       });
     }
 

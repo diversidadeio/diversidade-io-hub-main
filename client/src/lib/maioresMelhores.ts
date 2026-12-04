@@ -207,7 +207,7 @@ export function perfisPermitidos(categoria: Categoria): PerfilParceiro[] {
 // Apuração
 // ───────────────────────────────────────────────────────────────────────────
 
-export type MetricaRanking = "parceiros" | "valor";
+export type MetricaRanking = "parceiros" | "valor" | "quantidade";
 
 export interface LinhaRanking {
   posicao: number;
@@ -225,30 +225,32 @@ export interface Ranking {
 }
 
 /**
- * Somente negócios validados entram na apuração. Cada CNPJ parceiro conta uma
+ * Quantidade considera as notas cadastradas; parceiros e valor consideram os negócios validados. Cada CNPJ parceiro conta uma
  * vez por empresa. Empates compartilham a posição.
  */
 export function calcularRankings(
   empresas: Pick<MmEmpresa, "id" | "categoria" | "razao_social">[],
   negocios: Pick<MmNegocio, "empresa_id" | "status" | "cnpj_parceiro" | "valor_centavos">[],
 ): Ranking[] {
-  const totais = new Map<string, { parceiros: Set<string>; valor: number }>();
+  const totais = new Map<string, { parceiros: Set<string>; valor: number; quantidade: number }>();
   for (const n of negocios) {
-    if (n.status !== "validado") continue;
-    const item = totais.get(n.empresa_id) ?? { parceiros: new Set<string>(), valor: 0 };
-    item.parceiros.add(n.cnpj_parceiro);
-    item.valor += n.valor_centavos;
+    const item = totais.get(n.empresa_id) ?? { parceiros: new Set<string>(), valor: 0, quantidade: 0 };
+    item.quantidade++;
+    if (n.status === "validado") {
+      item.parceiros.add(n.cnpj_parceiro);
+      item.valor += n.valor_centavos;
+    }
     totais.set(n.empresa_id, item);
   }
 
   const rankings: Ranking[] = [];
   for (const categoria of Object.keys(CATEGORIAS) as Categoria[]) {
-    for (const metrica of ["parceiros", "valor"] as MetricaRanking[]) {
+    for (const metrica of ["parceiros", "valor", "quantidade"] as const) {
       const ordenadas = empresas
-        .filter((e) => e.categoria === categoria && totais.has(e.id))
+        .filter((e) => e.categoria === categoria && (metrica === "quantidade" ? totais.has(e.id) : !!totais.get(e.id)?.parceiros.size))
         .map((e) => {
           const t = totais.get(e.id)!;
-          return { empresaId: e.id, razaoSocial: e.razao_social, pontuacao: metrica === "parceiros" ? t.parceiros.size : t.valor };
+          return { empresaId: e.id, razaoSocial: e.razao_social, pontuacao: metrica === "parceiros" ? t.parceiros.size : t[metrica] };
         })
         .sort((a, b) => b.pontuacao - a.pontuacao || a.razaoSocial.localeCompare(b.razaoSocial, "pt-BR"));
 
@@ -267,7 +269,8 @@ export function calcularRankingDesempenho(
   empresas: Parameters<typeof calcularRankings>[0],
   negocios: Parameters<typeof calcularRankings>[1],
 ) {
-  return calcularRankings(empresas, negocios).filter(({ metrica }) => metrica === "valor").map(({ categoria, linhas }) => {
+  const rankings = calcularRankings(empresas, negocios);
+  const publicar = (metrica: "valor" | "quantidade") => rankings.filter((ranking) => ranking.metrica === metrica).map(({ categoria, linhas }) => {
     const total = linhas.reduce((soma, linha) => soma + linha.pontuacao, 0);
     return {
       categoria,
@@ -278,6 +281,7 @@ export function calcularRankingDesempenho(
       })),
     };
   });
+  return { desempenho: publicar("valor"), quantidade: publicar("quantidade") };
 }
 
 /**
