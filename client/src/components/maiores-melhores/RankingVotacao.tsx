@@ -4,9 +4,11 @@ import { mm } from "./estilo";
 
 const percentual = new Intl.NumberFormat("pt-BR", { style: "percent", maximumFractionDigits: 2 });
 
-export function RankingVotacao({ linhas, aoVotar, selecionados, legendaPercentual = "dos votos recebidos" }: {
+export function RankingVotacao({ linhas, aoVotar, aoVerVotantes, selecionados, legendaPercentual = "dos votos recebidos" }: {
   linhas: (RankingVotoPublico | RankingVoto)[];
   aoVotar?: (linha: RankingVotoPublico) => void;
+  /** Painel administrativo: abre a lista de e-mails que votaram no concorrente. */
+  aoVerVotantes?: (linha: RankingVoto) => void;
   selecionados?: readonly string[];
   legendaPercentual?: string;
 }) {
@@ -49,6 +51,9 @@ export function RankingVotacao({ linhas, aoVotar, selecionados, legendaPercentua
                 {"votos" in linha && <div>{linha.votos.toLocaleString("pt-BR")} {linha.votos === 1 ? "voto" : "votos"}</div>}
                 <div>{percentual.format(linha.percentual / 100)} {legendaPercentual}</div>
                 {marcada && <div className="font-semibold text-[#5c2686]">Selecionada</div>}
+                {aoVerVotantes && "votos" in linha && linha.votos > 0 && <button type="button"
+                  className="relative z-20 mt-1 font-bold text-[#5c2686] underline underline-offset-2 hover:text-[#48196d] cursor-pointer rounded outline-none focus-visible:ring-[3px] focus-visible:ring-[#9066bf]/60"
+                  aria-label={"Ver quem votou em " + linha.nome} onClick={() => aoVerVotantes(linha)}>Ver votantes</button>}
               </div>
             </div>
           </li>

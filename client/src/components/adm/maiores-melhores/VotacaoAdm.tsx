@@ -37,6 +37,7 @@ export default function VotacaoAdm({ evento, empresas }: { evento: MmEvento; emp
   const [ranking, setRanking] = useState<RankingVoto[]>([]);
   const [totais, setTotais] = useState<Total[]>([]);
   const [auditoriaAberta, setAuditoriaAberta] = useState(false);
+  const [votantesDe, setVotantesDe] = useState<RankingVoto | null>(null);
   const [emailAuditoria, setEmailAuditoria] = useState("");
   const [dataAuditoria, setDataAuditoria] = useState("");
   const [limite, setLimite] = useState(20);
@@ -79,6 +80,7 @@ export default function VotacaoAdm({ evento, empresas }: { evento: MmEvento; emp
 
   const carregarAuditoria = useCallback(async (signal: AbortSignal) => {
     let consulta = supabase.from("mm_votos").select(COLUNAS).eq("evento_id", id);
+    if (votantesDe) consulta = consulta.eq("concorrente_id", votantesDe.id);
     const email = emailAuditoria.trim();
     if (email) consulta = consulta.ilike("email", "%" + email.replace(/[\\%_*]/g, "\\$&") + "%");
     if (dataAuditoria) {
@@ -94,7 +96,7 @@ export default function VotacaoAdm({ evento, empresas }: { evento: MmEvento; emp
     setVotos(data?.slice(0, limite) ?? []);
     setTemMais((data?.length ?? 0) > limite);
     setCarregandoAuditoria(false);
-  }, [id, pagina, limite, emailAuditoria, dataAuditoria]);
+  }, [id, pagina, limite, emailAuditoria, dataAuditoria, votantesDe]);
 
   useEffect(() => {
     const controle = new AbortController();
@@ -241,14 +243,20 @@ export default function VotacaoAdm({ evento, empresas }: { evento: MmEvento; emp
         <div className={mm.info + " flex flex-wrap items-center justify-between gap-3"}>
           <p>{total?.votos ?? 0} votos · {total?.emails ?? 0} e-mails distintos · {concorrentes.length} concorrentes cadastrados</p>
           <DialogTrigger asChild>
-            <button type="button" className={mm.botaoSecundario}>Auditoria dos votos</button>
+            <button type="button" className={mm.botaoSecundario}
+              onClick={() => { setVotantesDe(null); setPagina(0); }}>Auditoria dos votos</button>
           </DialogTrigger>
         </div>
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-5xl">
           <DialogHeader>
-            <DialogTitle>Auditoria dos votos</DialogTitle>
-            <DialogDescription>Consulte os votos registrados nesta edição.</DialogDescription>
+            <DialogTitle>{votantesDe ? "Votantes de " + votantesDe.nome : "Auditoria dos votos"}</DialogTitle>
+            <DialogDescription>{votantesDe
+              ? votantesDe.votos.toLocaleString("pt-BR") + (votantesDe.votos === 1 ? " voto recebido" : " votos recebidos") +
+                " na categoria " + (categorias.find((c) => c.id === votantesDe.categoria_id)?.nome ?? "") + "."
+              : "Consulte os votos registrados nesta edição."}</DialogDescription>
           </DialogHeader>
+          {votantesDe && <button type="button" className={mm.botaoSecundario + " justify-self-start"}
+            onClick={() => { setVotantesDe(null); setPagina(0); }}>Mostrar votos de todos os concorrentes</button>}
           <div className="grid gap-3 sm:grid-cols-[2fr_1fr_auto]">
             <label className={mm.rotulo}>Pesquisar por e-mail
               <input type="search" className={mm.campo} value={emailAuditoria}
@@ -314,7 +322,13 @@ export default function VotacaoAdm({ evento, empresas }: { evento: MmEvento; emp
         <h3 className="font-bold">Classificação da categoria</h3>
         <p className={mm.dica}>{totais.find((t) => t.categoria_id === atual.id)?.votos ?? 0} votos registrados na categoria.
           A classificação considera os concorrentes publicados nas categorias ativas.</p>
-        <RankingVotacao linhas={ranking.filter((r) => r.categoria_id === atual.id)} />
+        <RankingVotacao linhas={ranking.filter((r) => r.categoria_id === atual.id)} aoVerVotantes={(linha) => {
+          setVotantesDe(linha);
+          setEmailAuditoria("");
+          setDataAuditoria("");
+          setPagina(0);
+          setAuditoriaAberta(true);
+        }} />
         <h3 className="font-bold">Concorrentes</h3>
         {atual.catalogo && !definitivo && <button type="button" className={mm.botaoSecundario + " justify-self-start"}
           disabled={ocupado} onClick={() => void operar(async () => {
