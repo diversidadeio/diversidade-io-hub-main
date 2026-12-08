@@ -7,6 +7,7 @@ import { FormularioNegocio } from "@/components/maiores-melhores/FormularioNegoc
 import { ListaNegocios } from "@/components/maiores-melhores/ListaNegocios";
 import { MinhaInscricao } from "@/components/maiores-melhores/MinhaInscricao";
 import { ROTA_ACOMPANHAR_MM, ROTA_VOTACAO_MM } from "@/lib/maioresMelhoresVotacao";
+import { useVotacaoMm } from "@/components/maiores-melhores/useVotacaoMm";
 import { mm } from "@/components/maiores-melhores/estilo";
 import {
   LegendaObrigatorios,
@@ -194,6 +195,9 @@ function InscricoesMaioresMelhores() {
   }
 
   const aberto = !!evento?.aberto;
+  const { dados: votacao } = useVotacaoMm(evento?.id ?? "");
+  const encerrada = !!votacao && (votacao.estado === "encerrada" || votacao.estado === "publicada" || Date.now() >= Date.parse(votacao.fim));
+  const mostrarOpcoes = votacao !== undefined && !encerrada;
   const empresa = sessao?.empresas[0];
   const periodo = evento ? `Inscrições de ${formatarData(evento.inicio_cadastro)} a ${formatarData(evento.fim_cadastro)}` : "";
   const tituloDoPainel = editando
@@ -212,21 +216,23 @@ function InscricoesMaioresMelhores() {
   const botaoPremiacao = "inline-flex items-center justify-center gap-2 rounded-lg bg-[#f5bf64] px-5 py-3 font-bold text-[#28123e] transition-colors hover:bg-[#ffd27f] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f5bf64]";
 
   return (
-    <MolduraMm direita={direitaCabecalho}>
+    <MolduraMm direita={mostrarOpcoes ? direitaCabecalho : null}>
       <HeroMm
         sobrancelha={evento ? `Premiação ${evento.ano}` : "Premiação"}
-        texto={evento?.descricao || "Inscreva sua empresa e registre os negócios que fortalecem o empreendedorismo negro."}
+        texto={encerrada ? "A votação encerrou. Acompanhe a classificação de cada categoria." : evento?.descricao || "Inscreva sua empresa e registre os negócios que fortalecem o empreendedorismo negro."}
         detalhe={<div className="flex flex-col items-start gap-3">
-          {evento && <span className="inline-flex items-center rounded-full bg-white/10 border border-white/20 px-3 py-1 text-sm text-[#f0e8f5]">
+          {evento && !encerrada && <span className="inline-flex items-center rounded-full bg-white/10 border border-white/20 px-3 py-1 text-sm text-[#f0e8f5]">
             {periodo}
           </span>}
           <div className="flex flex-wrap gap-3">
-            <a className={botaoPremiacao} href="#inscricoes-desempenho">
-              Votação por desempenho <ArrowDown aria-hidden="true" className="h-4 w-4" />
-            </a>
-            <Link className={botaoPremiacao} href={ROTA_VOTACAO_MM}>
-              Votação: Mais admirados <ArrowRight aria-hidden="true" className="h-4 w-4" />
-            </Link>
+            {mostrarOpcoes && <>
+              <a className={botaoPremiacao} href="#inscricoes-desempenho">
+                Votação por desempenho <ArrowDown aria-hidden="true" className="h-4 w-4" />
+              </a>
+              <Link className={botaoPremiacao} href={ROTA_VOTACAO_MM}>
+                Votação: Mais admirados <ArrowRight aria-hidden="true" className="h-4 w-4" />
+              </Link>
+            </>}
             <Link className={botaoPremiacao} href={ROTA_ACOMPANHAR_MM}>
               Acompanhar votação em tempo real <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
             </Link>
@@ -234,12 +240,12 @@ function InscricoesMaioresMelhores() {
         </div>}
       />
 
-      <div id="inscricoes-desempenho" className="scroll-mt-6" tabIndex={-1} />
+      {mostrarOpcoes && <div id="inscricoes-desempenho" className="scroll-mt-6" tabIndex={-1} />}
       {evento === undefined ? (
         <section className={mm.painel}><p role="status" className="m-0">Carregando a premiação…</p></section>
       ) : !evento ? (
         <AvisoSemEvento erro={erroEvento} />
-      ) : !token ? (
+      ) : !mostrarOpcoes ? null : !token ? (
         <div className="grid gap-5">
           <RecuperarAcesso
             inscricoesAbertas={aberto}

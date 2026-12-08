@@ -22,6 +22,7 @@ export function useVotacaoMm(evento: string, incluirDesempenho = false) {
   const requisicao = useRef<AbortController | undefined>(undefined);
 
   const atualizar = useCallback(async () => {
+    if (!evento) return;
     requisicao.current?.abort();
     const controller = new AbortController();
     requisicao.current = controller;
@@ -43,6 +44,7 @@ export function useVotacaoMm(evento: string, incluirDesempenho = false) {
   }, [evento, incluirDesempenho]);
 
   useEffect(() => {
+    if (!evento) return;
     void atualizar();
     const timer = window.setInterval(atualizar, INTERVALO_VOTACAO_MS);
     return () => { window.clearInterval(timer); requisicao.current?.abort(); };
