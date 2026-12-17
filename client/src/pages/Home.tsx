@@ -23,13 +23,13 @@ export default function Home() {
   const [selectedTopic, setSelectedTopic] = useState<string | null>(null);
   const formRef = useRef<HTMLDivElement>(null);
   const [mostrarModalPreCadastro, setMostrarModalPreCadastro] = useState(false);
-  // Edição do Maiores & Melhores com inscrições abertas (o convite só aparece dentro do período)
+  // Edição ativa do Maiores & Melhores, incluindo o período de resultados.
   const [premiacao, setPremiacao] = useState<MmEvento | null>(null);
 
   useEffect(() => {
     mmApi
       .eventoAtual()
-      .then((evento) => setPremiacao(evento?.aberto ? evento : null))
+      .then((evento) => setPremiacao(evento ?? null))
       .catch(() => setPremiacao(null));
   }, []);
 
@@ -94,7 +94,7 @@ export default function Home() {
         <div className="container mx-auto px-4">
           {premiacao && (
             <Link
-              href="/maiores-e-melhores"
+              href={premiacao.aberto ? "/maiores-e-melhores" : "/maiores-e-melhores/votacao/acompanhar"}
               className="group mb-10 flex flex-col sm:flex-row sm:items-center gap-4 rounded-2xl p-5 sm:p-6 text-white shadow-lg hover:shadow-xl transition-all hover:-translate-y-0.5"
               style={{ background: "radial-gradient(ellipse at right, #643489 0%, #351652 58%, #28123e 100%)" }}
             >
@@ -103,14 +103,14 @@ export default function Home() {
               </span>
               <span className="flex-1 min-w-0">
                 <span className="block text-xs font-extrabold uppercase tracking-[0.14em] text-[#f5bf64]">
-                  Premiação {premiacao.ano} · inscrições abertas até {formatarData(premiacao.fim_cadastro)}
+                  Premiação {premiacao.ano} · {premiacao.aberto ? <>inscrições abertas até {formatarData(premiacao.fim_cadastro)}</> : "votação encerrada"}
                 </span>
                 <span className="block text-2xl sm:text-3xl font-extrabold tracking-tight">
                   Maiores <em className="not-italic text-[#f5bf64]">&amp;</em> Melhores no Empreendedorismo Negro
                 </span>
               </span>
               <span className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#f5bf64] px-5 py-3 font-bold text-[#28123e] group-hover:bg-[#ffd27f] transition-colors">
-                Inscreva a sua empresa / Vote aqui <ArrowRight className="h-4 w-4" />
+                {premiacao.aberto ? "Inscreva a sua empresa / Vote aqui" : "Ver resultados da votação"} <ArrowRight className="h-4 w-4" />
               </span>
             </Link>
           )}
